@@ -1,0 +1,50 @@
+## Interface: 16001
+## Title: BayzUI - Font Changer
+## Title-enUS: BayzUI - Font Changer
+## Title-koKR: BayzUI - Font Changer
+## Title-deDE: BayzUI - Font Changer
+## Title-frFR: BayzUI - Font Changer
+## Title-esES: BayzUI - Font Changer
+## Title-esMX: BayzUI - Font Changer
+## Title-ruRU: BayzUI - Font Changer
+## Title-zhCN: BayzUI - Font Changer
+## Title-zhTW: BayzUI - Font Changer
+## Notes: Change fonts and sizes for the game UI, chat, combat numbers and nameplates (/bzfont)
+## Notes-enUS: Change fonts and sizes for the game UI, chat, combat numbers and nameplates (/bzfont)
+## Notes-koKR: 게임 UI, 채팅창, 전투 숫자, 이름표의 글꼴과 크기를 바꿉니다 (/bzfont)
+## Notes-deDE: Schriftarten und -größen für Oberfläche, Chat, Kampfzahlen und Namensplaketten ändern (/bzfont)
+## Notes-frFR: Change les polices et tailles de l'interface, du chat, des chiffres de combat et des barres d'info (/bzfont)
+## Notes-esES: Cambia fuentes y tamaños de la interfaz, el chat, los números de combate y las placas de nombre (/bzfont)
+## Notes-esMX: Cambia fuentes y tamaños de la interfaz, el chat, los números de combate y las placas de nombre (/bzfont)
+## Notes-ruRU: Шрифты и размеры для интерфейса, чата, цифр боя и индикаторов (/bzfont)
+## Notes-zhCN: 更改游戏界面、聊天、战斗数字与姓名板的字体和大小 (/bzfont)
+## Notes-zhTW: 更改遊戲介面、聊天、戰鬥數字與名條的字型和大小 (/bzfont)
+## X-License: GPL-3.0
+## X-Credits: Bundled fonts under SIL OFL 1.1 (Fonts/LICENSE-BayzUIFonts.txt)
+## X-Website: https://github.com/BayzUI/BayzUI-FontChanger
+## Author: BayzUI
+## Version: 1.0.0
+## Category: BayzUI
+## X-Donate: https://buymeacoffee.com/qqhrqqhr2
+## IconTexture: Interface\AddOns\BayzUI-FontChanger\Media\Icon
+## X-Curse-Project-ID: 1757289
+## SavedVariables: BayzUI_FontChangerDB, BayzUI_SharedData, BayzUI_ShareStore_FontChanger
+## LoadSavedVariablesFirst: 1
+## AddonCompartmentFunc: BayzUI_FontChanger_OnAddonCompartmentClick
+## OptionalDeps: BayzUI-MyFonts
+
+Libs\BayzUIGamePad\GamePad.lua
+Libs\BayzUISkin\Skin.lua
+Libs\BayzUIShare\Share.lua
+Libs\BayzUISettings\Settings.lua
+Core\Init.lua
+Core\UIKit.lua
+Core\Locales.lua
+Data\FontCoverage.lua
+Data\FontList.lua
+Modules\FontFamily.lua
+Modules\FontApplier.lua
+Modules\Diagnostics.lua
+UI\OptionsWindow.lua
+UI\FontTestWindow.lua
+UI\BlizzardPanel.lua

@@ -1,0 +1,26 @@
+local _, ns = ...
+
+ns.FONT_COVERAGE = {
+    ["BayzUI-WorldSans-Medium.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-SansBold.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-RoundGothic.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-SoftDodum.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Gothic.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Myeongjo.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-NeatSans.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-TechSans.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Jua.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-DoHyeon.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-BlackHanSans.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-PenScript.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Gaegu.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-SongMyung.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Pixel.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Paperlogy.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Gugi.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Diphylleia.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-SingleDay.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-YeonSung.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-PoorStory.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+    ["BayzUI-Stylish.ttf"] = { korean = 1.0, latin = 1.0, cyrillic = 1.0, greek = 1.0, chinese = 1.0, japanese = 1.0, symbols = 1.0 },
+}
