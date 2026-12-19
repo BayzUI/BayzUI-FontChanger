@@ -809,7 +809,7 @@ function ns:RefreshOptions()
     SettingsDialog.setButtonText(configFrame.reloadButton, self:L("RELOAD"))
     SettingsDialog.setButtonText(configFrame.advancedButton, self:L("ADVANCED"))
     if configFrame.donateButton then
-        local isKo = (self:ActiveLanguage() == "koKR")
+        local isKo = (self:ActiveLocale() == "koKR")
         SettingsDialog.setButtonText(configFrame.donateButton, isKo and "후원" or "Support")
     end
     if advancedFrame and advancedFrame:IsShown() then
@@ -833,7 +833,7 @@ end
 function ns:ShowDonate()
     local lib = rawget(_G, "BayzUISettings")
     if type(lib) == "table" and type(lib.OpenDonate) == "function" then
-        local isKo = (self:ActiveLanguage() == "koKR")
+        local isKo = (self:ActiveLocale() == "koKR")
         lib.OpenDonate({
             url = self.DONATE_URL,
             icon = self.ADDON_PATH .. "Media\\Icon",
