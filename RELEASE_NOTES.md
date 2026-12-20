@@ -1,11 +1,9 @@
-# v1.0.0
+# v1.0.1
 
 ### 한국어
-- **BayzUI - Font Changer** 정식 첫 출시 (WoW Forever 1.60.1 대응).
-- 게임 UI, 채팅창, 전투 데미지 숫자, 이름표의 글꼴과 크기를 항목별로 독립 설정.
-- 엄선된 한글/다국어 내장 글꼴과 사용자 글꼴 폴더(BayzUI-MyFonts) 지원.
+- 지원 언어에서 글자가 깨지지 않는 신규 글꼴 10종을 추가했습니다(총 32종).
+- 설정창 새로고침·스크롤 시 툴팁 훅이 중복 등록되던 문제를 수정하고 공용 디자인·설정을 정비했습니다.
 
 ### English
-- Initial release of **BayzUI - Font Changer** for WoW Forever 1.60.1.
-- Independently customize fonts and sizes for UI, chat, floating combat damage numbers, and nameplates.
-- Bundled crisp Korean/CJK & Latin fonts plus custom user font folder support (BayzUI-MyFonts).
+- Added 10 new multilingual-safe fonts covering all supported locales (32 bundled fonts total).
+- Fixed duplicate tooltip hook registration on options refresh/scroll and unified settings styling.
