@@ -18,7 +18,7 @@ function ns:RegisterBlizzardOptions()
             frameName = "BayzUIFontChangerOptionsPanel",
             icon = ns.ADDON_PATH .. "Media\\Icon",
             accent = Theme.accent,
-            command = "/bzfc",
+            command = "/bzfont",
             desc = function() return ns:L("PANEL_DESC") end,
             openText = function() return ns:L("PANEL_OPEN") end,
             hint = function() return ns:L("PANEL_HINT") end,

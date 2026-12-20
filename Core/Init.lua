@@ -24,6 +24,9 @@ ns.DEFAULTS = {
         nameplate = { font = "default", scale = 100 },
     },
     customFonts = {},
+    favoriteFonts = {},
+    outlineMode = "inherit",
+    windowPos = nil,
     worldTextScale = 100,
 
     family = {
@@ -32,6 +35,69 @@ ns.DEFAULTS = {
         simplifiedchinese = "bundled:worldsans",
         traditionalchinese = "bundled:worldsans",
         russian = "bundled:worldsans",
+    },
+}
+
+ns.TYPOGRAPHY_PRESETS = {
+    {
+        key = "cleanRaid",
+        targets = {
+            ui        = { font = "bundled:worldsans", scale = 100 },
+            chat      = { font = "bundled:worldsans", scale = 100 },
+            tooltip   = { font = "inherit",           scale = 100 },
+            combat    = { font = "bundled:sansbold",  scale = 115 },
+            nameplate = { font = "bundled:sansbold",  scale = 105 },
+        },
+    },
+    {
+        key = "highContrast",
+        targets = {
+            ui        = { font = "bundled:roundgothic",  scale = 110 },
+            chat      = { font = "bundled:roundgothic",  scale = 100 },
+            tooltip   = { font = "inherit",              scale = 110 },
+            combat    = { font = "bundled:blackhansans", scale = 125 },
+            nameplate = { font = "bundled:sansbold",     scale = 115 },
+        },
+    },
+    {
+        key = "classicFeel",
+        targets = {
+            ui        = { font = "bundled:songmyung", scale = 105 },
+            chat      = { font = "bundled:myeongjo",  scale = 100 },
+            tooltip   = { font = "inherit",           scale = 100 },
+            combat    = { font = "bundled:dohyeon",   scale = 115 },
+            nameplate = { font = "bundled:songmyung", scale = 105 },
+        },
+    },
+    {
+        key = "classicRpg",
+        targets = {
+            ui        = { font = "bundled:hahmlet",     scale = 105 },
+            chat      = { font = "bundled:gowunbatang", scale = 100 },
+            tooltip   = { font = "inherit",             scale = 100 },
+            combat    = { font = "bundled:heavyimpact", scale = 120 },
+            nameplate = { font = "bundled:hahmlet",     scale = 105 },
+        },
+    },
+    {
+        key = "cleanMono",
+        targets = {
+            ui        = { font = "bundled:orbit",     scale = 100 },
+            chat      = { font = "bundled:monocode",  scale = 100 },
+            tooltip   = { font = "inherit",           scale = 100 },
+            combat    = { font = "bundled:sunflower", scale = 115 },
+            nameplate = { font = "bundled:orbit",     scale = 105 },
+        },
+    },
+    {
+        key = "cozyScript",
+        targets = {
+            ui        = { font = "bundled:dongle",      scale = 115 },
+            chat      = { font = "bundled:himelody",    scale = 100 },
+            tooltip   = { font = "inherit",             scale = 105 },
+            combat    = { font = "bundled:brushscript", scale = 125 },
+            nameplate = { font = "bundled:gamjaflower", scale = 110 },
+        },
     },
 }
 
@@ -72,6 +138,43 @@ function ns:TargetFontEntry(targetKey)
     local fontId = cfg.font
     if targetKey == "tooltip" and fontId == "inherit" then fontId = self:TargetConfig("ui").font end
     return self:ResolveFont(fontId)
+end
+
+ns.OUTLINE_MODES = { "inherit", "none", "outline", "thick" }
+local VALID_OUTLINES = { inherit = true, none = true, outline = true, thick = true }
+
+function ns:GetOutlineMode()
+    local mode = self.db and self.db.outlineMode
+    if VALID_OUTLINES[mode] then return mode end
+    return "inherit"
+end
+
+function ns:SetOutlineMode(mode)
+    if not VALID_OUTLINES[mode] then return false end
+    local db = self.db or self:InitializeDatabase()
+    db.outlineMode = mode
+    if self.ApplyAll then self:ApplyAll() end
+    if self.RefreshOptions then self:RefreshOptions() end
+    return true
+end
+
+function ns:GetActivePresetKey()
+    for _, preset in ipairs(self.TYPOGRAPHY_PRESETS or {}) do
+        local matched = true
+        for _, targetKey in ipairs(self.TARGET_ORDER or {}) do
+            local spec = preset.targets and preset.targets[targetKey]
+            local cfg = self:TargetConfig(targetKey)
+            if spec and cfg then
+                local wantScale = spec.scale or 100
+                if cfg.font ~= spec.font or (targetKey ~= "chat" and (tonumber(cfg.scale) or 100) ~= wantScale) then
+                    matched = false
+                    break
+                end
+            end
+        end
+        if matched then return preset.key end
+    end
+    return nil
 end
 
 function ns:Print(message)

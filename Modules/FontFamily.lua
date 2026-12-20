@@ -8,7 +8,24 @@ local CLIENT_ALPHABET = {
 }
 
 local familyCache = {}
+local familyPool = {}
 local familySerial = 0
+
+local function updateFamilyMembers(family, members)
+    if type(family) ~= "table" or type(family.GetFontObjectForAlphabet) ~= "function" then
+        return false
+    end
+    for _, member in ipairs(members) do
+        local okObj, obj = pcall(family.GetFontObjectForAlphabet, family, member.alphabet)
+        if not (okObj and obj and type(obj.SetFont) == "function") then
+            return false
+        end
+        if not pcall(obj.SetFont, obj, member.file, member.height, member.flags or "") then
+            return false
+        end
+    end
+    return true
+end
 
 local SESSION_TOKEN = string.format("%x%x", math.floor((GetTime and GetTime() or 0) * 1000) % 0xFFFFFF, math.random(0, 0xFFFF))
 
@@ -103,10 +120,16 @@ function ns:GetFamilyFont(targetKey, size, flags, entry)
         end
         members[#members + 1] = { alphabet = alphabet, file = file, height = size, flags = flags }
     end
+    local pooled = familyPool[cacheKey]
+    if pooled and updateFamilyMembers(pooled, members) then
+        familyCache[cacheKey] = pooled
+        return pooled
+    end
     familySerial = familySerial + 1
     local familyName = "BayzUIFontChangerFamily_" .. SESSION_TOKEN .. "_" .. familySerial
     local ok, family = pcall(CreateFontFamily, familyName, members)
     if ok and family then
+        familyPool[cacheKey] = family
         familyCache[cacheKey] = family
         return family
     end

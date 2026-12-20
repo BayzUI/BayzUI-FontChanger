@@ -79,6 +79,16 @@ BUILDS = [
     ("BayzUI-YeonSung.ttf",         "BayzUI Yeon Sung", "Regular", 500, "base_YeonSung.ttf", False),
     ("BayzUI-PoorStory.ttf",        "BayzUI Poor Story", "Regular", 400, "base_PoorStory.ttf", False),
     ("BayzUI-Stylish.ttf",          "BayzUI Stylish", "Regular", 500, "base_Stylish.ttf", False),
+    ("BayzUI-Orbit.ttf",            "BayzUI Orbit", "Regular", 400, "base_Orbit.ttf", False),
+    ("BayzUI-GowunBatang.ttf",      "BayzUI Gowun Batang", "Regular", 400, "base_GowunBatang.ttf", False),
+    ("BayzUI-Hahmlet.ttf",          "BayzUI Hahmlet", "Medium", 500, "base_Hahmlet.ttf", False),
+    ("BayzUI-Sunflower.ttf",        "BayzUI Sunflower", "Medium", 500, "base_Sunflower.ttf", False),
+    ("BayzUI-MonoCode.ttf",         "BayzUI Mono Code", "Regular", 400, "base_NanumGothicCoding.ttf", False),
+    ("BayzUI-Dongle.ttf",           "BayzUI Dongle", "Regular", 400, "base_Dongle.ttf", False),
+    ("BayzUI-GamjaFlower.ttf",      "BayzUI Gamja Flower", "Regular", 400, "base_GamjaFlower.ttf", False),
+    ("BayzUI-HiMelody.ttf",         "BayzUI Hi Melody", "Regular", 400, "base_HiMelody.ttf", False),
+    ("BayzUI-BrushScript.ttf",      "BayzUI Brush Script", "Regular", 400, "base_NanumBrush.ttf", False),
+    ("BayzUI-HeavyImpact.ttf",      "BayzUI Heavy Impact", "Regular", 800, "base_GasoekOne.ttf", False),
 ]
 ONLY = set(sys.argv[2:])   # optional: build just these output files
 # dropped while subsetting; variation tables must survive until the weight is instanced

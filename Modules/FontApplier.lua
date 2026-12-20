@@ -69,21 +69,31 @@ function FontApplier.remember(region)
     return saved
 end
 
+function FontApplier.resolveFlags(savedFlags)
+    local mode = ns.GetOutlineMode and ns:GetOutlineMode() or (ns.db and ns.db.outlineMode) or "inherit"
+    if mode == "none" then return "" end
+    if mode == "outline" then return "OUTLINE" end
+    if mode == "thick" then return "THICKOUTLINE" end
+    return savedFlags or ""
+end
+
 function FontApplier.applyToObject(fontObject, entry, scale, targetKey)
-    if not entry and scale == 1 and not originalFonts[fontObject] then return end
+    local mode = ns.GetOutlineMode and ns:GetOutlineMode() or "inherit"
+    if not entry and scale == 1 and mode == "inherit" and not originalFonts[fontObject] then return end
     local saved = FontApplier.remember(fontObject)
     if not saved then return end
     local size = math.floor(saved.size * scale + 0.5)
     local path = entry and entry.path or saved.path
-    local family = ns:UsesFamily(entry) and ns:GetFamilyFont(targetKey, size, saved.flags, entry)
+    local flags = FontApplier.resolveFlags(saved.flags)
+    local family = ns:UsesFamily(entry) and ns:GetFamilyFont(targetKey, size, flags, entry)
     if family and ns:SetFontObjectKeepLook(fontObject, family) then
         path = nil
     elseif entry and entry.family then
         path = ns:FamilyPrimaryPath(targetKey)
     end
 
-    if path and not pcall(fontObject.SetFont, fontObject, path, size, saved.flags) then
-        pcall(fontObject.SetFont, fontObject, saved.path, size, saved.flags)
+    if path and not pcall(fontObject.SetFont, fontObject, path, size, flags) then
+        pcall(fontObject.SetFont, fontObject, saved.path, size, flags)
     end
     local appliedPath, appliedSize = fontObject:GetFont()
     appliedFonts[fontObject] = { path = appliedPath or path, size = appliedSize or size }
@@ -128,7 +138,7 @@ function FontApplier.applyToChatFrame(chatFrame, entry)
     if not saved then return end
     local _, currentSize, currentFlags = chatFrame:GetFont()
     currentSize = FontApplier.savedChatSize(chatFrame) or currentSize or saved.size
-    currentFlags = currentFlags or saved.flags
+    currentFlags = FontApplier.resolveFlags(currentFlags or saved.flags)
     if ns:UsesFamily(entry) then
         local family = ns:GetFamilyFont("chat", currentSize, currentFlags, entry)
         if family and ns:SetFontObjectKeepLook(chatFrame, family) then return end
@@ -313,7 +323,18 @@ function FontApplier.refreshShownTooltips()
     end
 end
 
+local applyDepth = 0
+local pendingWorldTextScale = nil
+
+local function notifyLookRefont()
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.Refont) == "function" then
+        pcall(look.Refont)
+    end
+end
+
 function ns:ApplyTarget(targetKey)
+    applyDepth = applyDepth + 1
     local cfg = self:TargetConfig(targetKey)
     local entry = self:TargetFontEntry(targetKey)
     local scale = (tonumber(cfg.scale) or 100) / 100
@@ -332,6 +353,8 @@ function ns:ApplyTarget(targetKey)
     if targetKey == "ui" and self:TargetConfig("tooltip").font == "inherit" then self:ApplyTarget("tooltip") end
     if targetKey == "tooltip" then FontApplier.refreshShownTooltips() end
     if targetKey == "combat" then self:ApplyWorldTextScale(cfg.scale) end
+    applyDepth = applyDepth - 1
+    if applyDepth == 0 then notifyLookRefont() end
 end
 
 function FontApplier.worldTextScaleCVar()
@@ -345,12 +368,16 @@ function FontApplier.worldTextScaleCVar()
 end
 
 function ns:ApplyWorldTextScale(pct)
-    if InCombatLockdown and InCombatLockdown() then return false end
-    local cvar = FontApplier.worldTextScaleCVar()
-    if not cvar then return false end
     local v = tonumber(pct) or (self.db and tonumber(self.db.worldTextScale)) or (self:TargetConfig("combat").scale) or 100
     v = math.max(50, math.min(200, v))
     if self.db then self.db.worldTextScale = v end
+    if InCombatLockdown and InCombatLockdown() then
+        pendingWorldTextScale = v
+        return false
+    end
+    pendingWorldTextScale = nil
+    local cvar = FontApplier.worldTextScaleCVar()
+    if not cvar then return false end
     local setFn = (C_CVar and C_CVar.SetCVar) or SetCVar
     if type(setFn) ~= "function" then return false end
     return pcall(setFn, cvar, string.format("%.2f", v / 100))
@@ -408,7 +435,33 @@ end
 
 function ns:ApplyAll()
     FontApplier.rememberChatObjects()
+    applyDepth = applyDepth + 1
     for _, targetKey in ipairs(self.TARGET_ORDER) do self:ApplyTarget(targetKey) end
+    applyDepth = applyDepth - 1
+    if applyDepth == 0 then notifyLookRefont() end
+end
+
+function ns:ApplyTypographyPreset(presetKey)
+    local preset
+    for _, item in ipairs(self.TYPOGRAPHY_PRESETS or {}) do
+        if item.key == presetKey then preset = item break end
+    end
+    if not preset then return false end
+    for _, targetKey in ipairs(self.TARGET_ORDER) do
+        local spec = preset.targets[targetKey]
+        if spec then
+            local cfg = self:TargetConfig(targetKey)
+            cfg.font = spec.font
+            cfg.scale = spec.scale or 100
+            self:RememberFontPath(targetKey)
+        end
+    end
+    self:ApplyAll()
+    if self.RefreshOptions then self:RefreshOptions() end
+    if self.Print and self.L then
+        self:Print(string.format(self:L("MSG_TYPO_PRESET"), self:L("PRESET_" .. presetKey)))
+    end
+    return true
 end
 
 function ns:RememberFontPath(targetKey)
@@ -428,6 +481,10 @@ function FontApplier.applyLoadTimeGlobals()
             if path then _G[globalName] = path end
         end
     end
+end
+
+function ns:HasPendingWorldTextScale()
+    return pendingWorldTextScale ~= nil
 end
 
 function ns:NeedsRelog(targetKey)
@@ -460,48 +517,67 @@ function ns:IsFontFileUsable(path)
     return okCall and probe:GetFont() ~= nil
 end
 
-local pendingRescan = false
+local rescanSerial = 0
 function FontApplier.scheduleRescan()
-    if pendingRescan then return end
-    pendingRescan = true
-    C_Timer.After(0.3, function()
-        pendingRescan = false
+    if not FontApplier.loggedIn then return end
+    rescanSerial = rescanSerial + 1
+    local token = rescanSerial
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0.4, function()
+            if token ~= rescanSerial then return end
+            FontApplier.collectFontObjects()
+            ns:ApplyAll()
+        end)
+    else
         FontApplier.collectFontObjects()
         ns:ApplyAll()
-    end)
+    end
 end
 
 local pendingChatApply = false
 function FontApplier.queueChatApply()
     if pendingChatApply or not ns.db then return end
     pendingChatApply = true
-    C_Timer.After(0, function()
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, function()
+            pendingChatApply = false
+            ns:ApplyTarget("chat")
+        end)
+    else
         pendingChatApply = false
         ns:ApplyTarget("chat")
-    end)
+    end
 end
 
 local chatWatcher = CreateFrame("Frame")
 for _, eventName in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_BN_WHISPER",
-        "CHAT_MSG_BN_WHISPER_INFORM", "UPDATE_CHAT_WINDOWS" }) do
+        "CHAT_MSG_BN_WHISPER_INFORM", "UPDATE_CHAT_WINDOWS", "PLAYER_ENTERING_WORLD" }) do
     pcall(chatWatcher.RegisterEvent, chatWatcher, eventName)
 end
 chatWatcher:SetScript("OnEvent", function()
     if FontApplier.loggedIn then FontApplier.queueChatApply() end
 end)
 
+local chatHooksInstalled = false
 function FontApplier.startChatFontWatch()
-    if FontApplier.chatFontTicker or not (C_Timer and C_Timer.NewTicker) then return end
-    FontApplier.chatFontTicker = C_Timer.NewTicker(1, function()
-        if pendingChatApply or not ns.db or not ns:TargetFontEntry("chat") then return end
-        local isCallOk, changed = pcall(FontApplier.chatFontsChanged)
-        if isCallOk and changed then FontApplier.queueChatApply() end
-    end)
+    if chatHooksInstalled or type(hooksecurefunc) ~= "function" then return end
+    chatHooksInstalled = true
+    if type(_G.FCF_SetChatWindowFontSize) == "function" then
+        pcall(hooksecurefunc, "FCF_SetChatWindowFontSize", function()
+            if FontApplier.loggedIn then FontApplier.queueChatApply() end
+        end)
+    end
+    if type(_G.FCF_OpenTemporaryWindow) == "function" then
+        pcall(hooksecurefunc, "FCF_OpenTemporaryWindow", function()
+            if FontApplier.loggedIn then FontApplier.queueChatApply() end
+        end)
+    end
 end
 
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
+pcall(eventFrame.RegisterEvent, eventFrame, "PLAYER_REGEN_ENABLED")
 eventFrame:SetScript("OnEvent", function(_, event, loadedName)
     if event == "ADDON_LOADED" then
         if loadedName == ADDON_NAME then
@@ -510,10 +586,17 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedName)
             FontApplier.applyLoadTimeGlobals()
             ns:RegisterSharedFonts()
         elseif ns.db then
-
             FontApplier.selfHealLoadGlobals()
             FontApplier.guardCombatTextWidth()
-            FontApplier.scheduleRescan()
+            if FontApplier.loggedIn then
+                FontApplier.scheduleRescan()
+            end
+        end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if pendingWorldTextScale ~= nil then
+            local pct = pendingWorldTextScale
+            pendingWorldTextScale = nil
+            ns:ApplyWorldTextScale(pct)
         end
     elseif event == "PLAYER_LOGIN" then
         ns:RegisterSharedFonts()
