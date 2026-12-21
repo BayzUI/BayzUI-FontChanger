@@ -28,6 +28,7 @@ ns.DEFAULTS = {
     outlineMode = "inherit",
     windowPos = nil,
     worldTextScale = 100,
+    questScale = 100,
 
     family = {
         roman = "default",
@@ -102,6 +103,7 @@ ns.TYPOGRAPHY_PRESETS = {
 }
 
 ns.SCALE_MIN, ns.SCALE_MAX, ns.SCALE_STEP = 70, 150, 5
+ns.QUEST_SCALE_MIN, ns.QUEST_SCALE_MAX, ns.QUEST_SCALE_STEP = 80, 160, 5
 
 local function fillDefaults(target, defaults)
     for key, value in pairs(defaults) do
@@ -156,6 +158,24 @@ function ns:SetOutlineMode(mode)
     if self.ApplyAll then self:ApplyAll() end
     if self.RefreshOptions then self:RefreshOptions() end
     return true
+end
+
+function ns:GetQuestScale()
+    local db = self.db or self:InitializeDatabase()
+    local v = tonumber(db.questScale) or 100
+    if v ~= v then v = 100 end
+    return math.max(self.QUEST_SCALE_MIN or 80, math.min(self.QUEST_SCALE_MAX or 160, math.floor(v + 0.5)))
+end
+
+function ns:SetQuestScale(pct)
+    local db = self.db or self:InitializeDatabase()
+    local v = tonumber(pct) or 100
+    if v ~= v then v = 100 end
+    v = math.max(self.QUEST_SCALE_MIN or 80, math.min(self.QUEST_SCALE_MAX or 160, math.floor(v + 0.5)))
+    db.questScale = v
+    if self.ApplyQuestTextScale then self:ApplyQuestTextScale() end
+    if self.RefreshOptions then self:RefreshOptions() end
+    return v
 end
 
 function ns:GetActivePresetKey()

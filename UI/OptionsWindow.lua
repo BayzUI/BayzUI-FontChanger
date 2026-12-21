@@ -13,7 +13,7 @@ local TAB_BAR_Y = -60
 local TAB_HEIGHT = 26
 local PAGE_TOP = -92
 local BLOCK_HEIGHT = 68
-local FOOTER_HEIGHT = 90
+local FOOTER_HEIGHT = 118
 local PREVIEW_SIZE = 14
 
 local PREVIEW_SAMPLE = "한국어 ABC Русский 简体 繁體 かな 123"
@@ -79,6 +79,7 @@ local function applyPanelChrome(frame, kind, accent, fallbackBg, fallbackBorder,
     local look = rawget(_G, "BayzUILook")
     if type(look) == "table" and type(look.Panel) == "function" then
         look.Panel(frame, kind or "window")
+        frame.__bzLook = true
     else
         ns.UIKit:ApplySurface(frame, fallbackBg or (kind == "card" and Theme.bgSecondary or Theme.bgPrimary), fallbackBorder or Theme.border)
         if ns.Skin then
@@ -87,6 +88,7 @@ local function applyPanelChrome(frame, kind, accent, fallbackBg, fallbackBorder,
     end
     if accent and type(look) == "table" and type(look.WindowRim) == "function" then
         look.WindowRim(frame, accent)
+        frame.__bzLook = true
     end
 end
 
@@ -1325,7 +1327,8 @@ function SettingsDialog.build()
     local pRows = math.max(1, math.ceil(#presets / pCols))
     local PRESET_Y, PRESET_H, PRESET_STRIDE = -68, 20, 24
     local blocksTop = PRESET_Y - (pRows - 1) * PRESET_STRIDE - PRESET_H - 6
-    local pageHeight = (-blocksTop) + #ns.TARGET_ORDER * BLOCK_HEIGHT
+    local QUEST_BAR_H = 38
+    local pageHeight = (-blocksTop) + #ns.TARGET_ORDER * BLOCK_HEIGHT + QUEST_BAR_H + 4
     local totalHeight = (-PAGE_TOP) + pageHeight + FOOTER_HEIGHT
     configFrame = CreateFrame("Frame", "BayzUIFontChangerSettings", UIParent, "BackdropTemplate")
     if ns.GamePad and ns.GamePad.KeepOnScreen then ns.GamePad.KeepOnScreen(configFrame) end
@@ -1337,9 +1340,9 @@ function SettingsDialog.build()
     else
         configFrame:SetPoint("CENTER")
     end
-    configFrame:SetFrameStrata("DIALOG")
+    configFrame:SetFrameStrata("HIGH")
     configFrame:SetToplevel(true)
-    configFrame:SetClampedToScreen(true)
+    configFrame:SetClampedToScreen(false)
     configFrame:SetMovable(true)
     configFrame:EnableMouse(true)
     configFrame:SetScript("OnHide", function()
@@ -1585,6 +1588,37 @@ function SettingsDialog.build()
         configFrame.blocks[targetKey] = SettingsDialog.buildTargetBlock(fontsPage, targetKey, index, blocksTop)
     end
 
+    -- Independent Quest & Gossip Text Scale row
+    local qCard = CreateFrame("Frame", nil, fontsPage, "BackdropTemplate")
+    qCard:SetSize(WINDOW_WIDTH - 40, 34)
+    qCard:SetPoint("TOPLEFT", 0, blocksTop - #ns.TARGET_ORDER * BLOCK_HEIGHT - 2)
+    applyPanelChrome(qCard, "card", nil, Theme.bgSecondary, Theme.border, true)
+    SettingsDialog.attachTip(qCard, "TIP_QUEST_SCALE")
+
+    qCard.title = ns.UIKit:CreateLabel(qCard, "GameFontHighlight", "LEFT", qCard, "LEFT", 12, 0, Theme.textBody)
+    qCard.title:SetWidth(270)
+    qCard.title:SetWordWrap(false)
+
+    local function bumpQuestScale(delta)
+        local step = (IsShiftKeyDown and IsShiftKeyDown()) and 10 or (ns.QUEST_SCALE_STEP or 5)
+        ns:SetQuestScale((ns:GetQuestScale() or 100) + delta * step)
+    end
+    qCard.minusBtn = SettingsDialog.createButton(qCard, 26, 22, "-", function() bumpQuestScale(-1) end, "steel")
+    qCard.minusBtn:SetPoint("RIGHT", qCard, "RIGHT", -114, 0)
+    SettingsDialog.attachTip(qCard.minusBtn, "TIP_QUEST_SCALE")
+
+    qCard.valBtn = SettingsDialog.createButton(qCard, 74, 22, "100%", function(_, mouseBtn)
+        if mouseBtn == "RightButton" then ns:SetQuestScale(100) end
+    end, "steel")
+    qCard.valBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    qCard.valBtn:SetPoint("RIGHT", qCard, "RIGHT", -36, 0)
+    SettingsDialog.attachTip(qCard.valBtn, "TIP_QUEST_SCALE")
+
+    qCard.plusBtn = SettingsDialog.createButton(qCard, 26, 22, "+", function() bumpQuestScale(1) end, "steel")
+    qCard.plusBtn:SetPoint("RIGHT", qCard, "RIGHT", -6, 0)
+    SettingsDialog.attachTip(qCard.plusBtn, "TIP_QUEST_SCALE")
+    configFrame.questScaleCard = qCard
+
     -- Tab 2: Advanced & Custom Fonts
     local advPage = configFrame.pages.advanced
     if ns:FamilySupported() then
@@ -1599,12 +1633,34 @@ function SettingsDialog.build()
 
     SettingsDialog.buildCustomSection(advPage, -44)
 
-    -- Footer: Full-width default Reset, Full-width gold Donate, and Green Close bar (AGENTS.md)
+    -- Footer: Full-width Reset Position, Reset Fonts, Gold Donate, and Green Close bar (AGENTS.md)
     local footerLine = configFrame:CreateTexture(nil, "ARTWORK")
     footerLine:SetColorTexture(Theme.border[1], Theme.border[2], Theme.border[3], 0.7)
-    footerLine:SetPoint("BOTTOMLEFT", 12, 86)
-    footerLine:SetPoint("BOTTOMRIGHT", -12, 86)
+    footerLine:SetPoint("BOTTOMLEFT", 12, 114)
+    footerLine:SetPoint("BOTTOMRIGHT", -12, 114)
     footerLine:SetHeight(1)
+
+    configFrame.resetPosButton = SettingsDialog.createButton(configFrame, WINDOW_WIDTH - 40, 24, "", function()
+        if ns.db then ns.db.windowPos = nil end
+        configFrame:ClearAllPoints()
+        configFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        if pickerFrame then
+            pickerFrame:ClearAllPoints()
+            pickerFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        end
+        if familyFrame then
+            familyFrame:ClearAllPoints()
+            familyFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        end
+        local testWin = rawget(_G, "BayzUIFontTestWindow")
+        if testWin and testWin.ClearAllPoints then
+            testWin:ClearAllPoints()
+            testWin:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        end
+        if ns.Print then ns:Print(ns:L("MSG_RESET_POS")) end
+    end, "steel")
+    configFrame.resetPosButton:SetPoint("BOTTOMLEFT", 20, 86)
+    SettingsDialog.attachTip(configFrame.resetPosButton, "TIP_RESET_POS")
 
     configFrame.resetButton = SettingsDialog.createButton(configFrame, WINDOW_WIDTH - 40, 24, "", function() ns:ResetAllTargets() end, "steel")
     configFrame.resetButton:SetPoint("BOTTOMLEFT", 20, 58)
@@ -1737,6 +1793,16 @@ function ns:RefreshOptions()
     for targetKey, block in pairs(configFrame.blocks) do
         SettingsDialog.refreshTargetBlock(targetKey, block)
     end
+    if configFrame.questScaleCard then
+        local qc = configFrame.questScaleCard
+        local qPct = self.GetQuestScale and self:GetQuestScale() or 100
+        qc.title:SetText(self:L("QUEST_SCALE_LABEL"))
+        ns.UIKit:FitFontString(qc.title, 266, 1)
+        SettingsDialog.setButtonText(qc.valBtn, qPct == 100 and self:L("QUEST_SCALE_AUTO") or (tostring(qPct) .. "%"))
+        qc.valBtn.bzTone = qPct == 100 and "steel" or "blue"
+        paintButtonState(qc.valBtn)
+    end
+    if configFrame.resetPosButton then SettingsDialog.setButtonText(configFrame.resetPosButton, self:L("RESET_POS")) end
     SettingsDialog.setButtonText(configFrame.resetButton, self:L("RESET_ALL"))
     if configFrame.reloadButton then
         SettingsDialog.setButtonText(configFrame.reloadButton, self:L("RELOAD_SHORT"))

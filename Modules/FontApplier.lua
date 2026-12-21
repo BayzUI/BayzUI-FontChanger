@@ -6,6 +6,18 @@ ns.FontApplier = FontApplier
 
 local CHAT_FONT_OBJECTS = { ChatFontNormal = true, ChatFontSmall = true, ChatFontLarge = true, ChatBubbleFont = true }
 local COMBAT_FONT_OBJECTS = { CombatTextFont = true, CombatTextFontOutline = true }
+local QUEST_FONT_OBJECTS = {
+    QuestFont = true, QuestFontNormalSmall = true, QuestTitleFont = true,
+    QuestTitleFontBlackShadow = true, QuestFont_Large = true, QuestFont_Super_Huge = true,
+    QuestFont_Outline_Huge = true, QuestFont_Shadow_Small = true, QuestFontLeft = true,
+    QuestFontHighlight = true, QuestFontNormal = true,
+}
+local QUEST_TEXT_REGIONS = {
+    "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoDescriptionText",
+    "QuestInfoObjectivesHeader", "QuestInfoObjectivesText", "QuestInfoRewardText",
+    "QuestInfoRewardsFrameQuestInfoItemChooseText", "QuestInfoRewardsFrameQuestInfoItemReceiveText",
+    "QuestProgressTitleText", "QuestProgressText", "QuestGreetingText", "GossipGreetingText",
+}
 
 local LOAD_TIME_GLOBALS = {
     ui        = { "STANDARD_TEXT_FONT" },
@@ -24,11 +36,12 @@ function FontApplier.classify(objectName)
     if CHAT_FONT_OBJECTS[objectName] then return "chat" end
     if COMBAT_FONT_OBJECTS[objectName] then return "combat" end
     if objectName:find("NamePlate", 1, true) then return "nameplate" end
+    if QUEST_FONT_OBJECTS[objectName] then return "quest" end
     return "ui"
 end
 
 function FontApplier.collectFontObjects()
-    objectsByTarget = { ui = {}, chat = {}, tooltip = {}, combat = {}, nameplate = {} }
+    objectsByTarget = { ui = {}, chat = {}, tooltip = {}, combat = {}, nameplate = {}, quest = {} }
     local names = {}
     if GetFonts then
         names = GetFonts() or {}
@@ -350,6 +363,7 @@ function ns:ApplyTarget(targetKey)
         pcall(FontApplier.noteChatFonts)
     end
     if targetKey == "ui" or targetKey == "chat" then FontApplier.refreshChatInputs() end
+    if targetKey == "ui" and self.ApplyQuestTextScale then self:ApplyQuestTextScale() end
     if targetKey == "ui" and self:TargetConfig("tooltip").font == "inherit" then self:ApplyTarget("tooltip") end
     if targetKey == "tooltip" then FontApplier.refreshShownTooltips() end
     if targetKey == "combat" then self:ApplyWorldTextScale(cfg.scale) end
@@ -495,12 +509,42 @@ function ns:NeedsRelog(targetKey)
     return fontIdAtLoad[targetKey] ~= nil and fontIdAtLoad[targetKey] ~= current
 end
 
+function ns:ApplyQuestTextScale()
+    if not objectsByTarget then FontApplier.collectFontObjects() end
+    local uiCfg = self:TargetConfig("ui")
+    local entry = self:TargetFontEntry("ui")
+    local qPct = self.GetQuestScale and self:GetQuestScale() or 100
+    local scale = (qPct == 100) and ((tonumber(uiCfg and uiCfg.scale) or 100) / 100) or (qPct / 100)
+    for _, fontObject in ipairs(objectsByTarget.quest or {}) do
+        pcall(FontApplier.applyToObject, fontObject, entry, scale, "ui")
+    end
+    for _, regionName in ipairs(QUEST_TEXT_REGIONS) do
+        local region = rawget(_G, regionName)
+        if type(region) == "table" and region.GetFont and region.SetFont then
+            if not (region.IsForbidden and region:IsForbidden()) then
+                pcall(FontApplier.applyToObject, region, entry, scale, "ui")
+            end
+        end
+    end
+    local gossip = rawget(_G, "GossipFrame")
+    local sb = gossip and gossip.GreetingPanel and gossip.GreetingPanel.ScrollBox
+    if sb and type(sb.ForEachFrame) == "function" then
+        pcall(sb.ForEachFrame, sb, function(row)
+            local fs = row and (row.GreetingText or row.Text)
+            if fs and fs.GetFont and fs.SetFont and not (fs.IsForbidden and fs:IsForbidden()) then
+                pcall(FontApplier.applyToObject, fs, entry, scale, "ui")
+            end
+        end)
+    end
+end
+
 function ns:ResetAllTargets()
     for _, targetKey in ipairs(self.TARGET_ORDER) do
         local cfg = self:TargetConfig(targetKey)
         cfg.font, cfg.scale = self.DEFAULTS.targets[targetKey].font, 100
         self:RememberFontPath(targetKey)
     end
+    if self.db then self.db.questScale = 100 end
     self:ApplyAll()
     if self.RefreshOptions then self:RefreshOptions() end
     self:Print(self:L("MSG_RESET"))
@@ -556,6 +600,16 @@ for _, eventName in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHA
 end
 chatWatcher:SetScript("OnEvent", function()
     if FontApplier.loggedIn then FontApplier.queueChatApply() end
+end)
+
+local questWatcher = CreateFrame("Frame")
+for _, eventName in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_GREETING", "GOSSIP_SHOW" }) do
+    pcall(questWatcher.RegisterEvent, questWatcher, eventName)
+end
+questWatcher:SetScript("OnEvent", function()
+    if FontApplier.loggedIn and ns.GetQuestScale and ns:GetQuestScale() ~= 100 then
+        ns:ApplyQuestTextScale()
+    end
 end)
 
 local chatHooksInstalled = false
