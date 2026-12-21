@@ -169,8 +169,8 @@ local function paintButtonState(btn)
     end
 end
 
-function SettingsDialog.createButton(parent, width, height, text, onClick, tone)
-    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+function SettingsDialog.createButton(parent, width, height, text, onClick, tone, template)
+    local button = CreateFrame("Button", nil, parent, template or "BackdropTemplate")
     button:SetSize(width, height)
     tone = tone or ((text == "x" or text == "X") and "red" or "steel")
     button.bzTone = tone
@@ -225,7 +225,7 @@ function SettingsDialog.createButton(parent, width, height, text, onClick, tone)
         self.bzHover, self.bzDown = false, false
         paintButtonState(self)
     end)
-    button:SetScript("OnClick", onClick)
+    if onClick then button:SetScript("OnClick", onClick) end
     paintButtonState(button)
     return button
 end
@@ -1507,9 +1507,58 @@ function SettingsDialog.build()
     configFrame.testButton:SetPoint("TOPLEFT", 316, -40)
     SettingsDialog.attachTip(configFrame.testButton, "TIP_TEST")
 
-    configFrame.reloadButton = SettingsDialog.createButton(fontsPage, 99, 24, "", function() ReloadUI() end, "steel")
-    configFrame.reloadButton:SetPoint("TOPLEFT", 421, -40)
-    SettingsDialog.attachTip(configFrame.reloadButton, "TIP_RELOAD")
+    local function makeReloadButton(secure)
+        local tpl = secure and "SecureActionButtonTemplate,BackdropTemplate" or "BackdropTemplate"
+        local btn = SettingsDialog.createButton(fontsPage, 99, 24, "", nil, "steel", tpl)
+        btn:SetPoint("TOPLEFT", 421, -40)
+        SettingsDialog.attachTip(btn, "TIP_RELOAD")
+        if secure then
+            btn._isSecure = true
+            if btn.RegisterForClicks then btn:RegisterForClicks("LeftButtonUp") end
+            if btn.SetAttribute then
+                btn:SetAttribute("useOnKeyDown", false)
+                btn:SetAttribute("type", "macro")
+                btn:SetAttribute("macrotext", "/stopmacro [combat]\n/reload")
+            end
+            if btn.HookScript then
+                btn:HookScript("PreClick", function()
+                    if type(InCombatLockdown) == "function" and InCombatLockdown() and ns.Print then
+                        local isKo = ns.ActiveLocale and ns:ActiveLocale() == "koKR"
+                        ns:Print(isKo and "전투 중에는 UI를 다시 불러올 수 없습니다." or "Cannot reload UI during combat.")
+                    end
+                end)
+            end
+        else
+            btn:SetScript("OnClick", function()
+                if ns.Print then
+                    local isKo = ns.ActiveLocale and ns:ActiveLocale() == "koKR"
+                    ns:Print(isKo and "전투 중에는 UI를 다시 불러올 수 없습니다." or "Cannot reload UI during combat.")
+                end
+            end)
+        end
+        return btn
+    end
+    local inCombatBuild = type(InCombatLockdown) == "function" and InCombatLockdown() or false
+    configFrame.reloadButton = makeReloadButton(not inCombatBuild)
+    if inCombatBuild then
+        local waiter = CreateFrame("Frame")
+        waiter:RegisterEvent("PLAYER_REGEN_ENABLED")
+        waiter:SetScript("OnEvent", function(self)
+            if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+            self:UnregisterAllEvents()
+            if configFrame and configFrame.reloadButton and not configFrame.reloadButton._isSecure then
+                local old = configFrame.reloadButton
+                old:Hide()
+                local sec = makeReloadButton(true)
+                configFrame.reloadButton = sec
+                if ns.RefreshOptions and configFrame:IsShown() then
+                    ns:RefreshOptions()
+                else
+                    SettingsDialog.setButtonText(sec, ns:L("RELOAD_SHORT"))
+                end
+            end
+        end)
+    end
 
     -- 1-Click Typography Presets grid (3 per row)
     configFrame.presetLabel = ns.UIKit:CreateLabel(fontsPage, "GameFontHighlightSmall", "TOPLEFT", fontsPage, "TOPLEFT", 2, PRESET_Y - 3, Theme.textMuted)
