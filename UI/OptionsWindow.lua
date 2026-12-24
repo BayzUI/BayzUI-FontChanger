@@ -1541,26 +1541,41 @@ function SettingsDialog.build()
         end
         return btn
     end
-    local inCombatBuild = type(InCombatLockdown) == "function" and InCombatLockdown() or false
-    configFrame.reloadButton = makeReloadButton(not inCombatBuild)
-    if inCombatBuild then
-        local waiter = CreateFrame("Frame")
-        waiter:RegisterEvent("PLAYER_REGEN_ENABLED")
-        waiter:SetScript("OnEvent", function(self)
+    -- 보안 버튼이 붙어 있으면 창 전체가 보호되어 전투 중 열기·닫기·이동이 막힌다. 전투가 시작되면 보안 버튼을
+    -- 창에서 떼고 일반 버튼을 대신 보이며, 전투가 끝나면 되돌린다.
+    do
+        local plainBtn, secureBtn = makeReloadButton(false), nil
+        configFrame.reloadButton = plainBtn
+        local function swapReloadButton(secure)
             if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
-            self:UnregisterAllEvents()
-            if configFrame and configFrame.reloadButton and not configFrame.reloadButton._isSecure then
-                local old = configFrame.reloadButton
-                old:Hide()
-                local sec = makeReloadButton(true)
-                configFrame.reloadButton = sec
-                if ns.RefreshOptions and configFrame:IsShown() then
-                    ns:RefreshOptions()
-                else
-                    SettingsDialog.setButtonText(sec, ns:L("RELOAD_SHORT"))
+            if secure then
+                secureBtn = secureBtn or makeReloadButton(true)
+                secureBtn:SetParent(fontsPage)
+                secureBtn:SetFrameLevel(plainBtn:GetFrameLevel())
+                secureBtn:ClearAllPoints()
+                secureBtn:SetPoint("TOPLEFT", 421, -40)
+                secureBtn:Show()
+                plainBtn:Hide()
+            else
+                plainBtn:Show()
+                if secureBtn then
+                    secureBtn:Hide()
+                    secureBtn:ClearAllPoints()
+                    secureBtn:SetParent(UIParent)
                 end
             end
-        end)
+            local btn = secure and secureBtn or plainBtn
+            btn.bzTone = configFrame.reloadButton.bzTone
+            configFrame.reloadButton = btn
+            SettingsDialog.setButtonText(btn, ns:L("RELOAD_SHORT"))
+            paintButtonState(btn)
+        end
+        local watch = CreateFrame("Frame")
+        watch:RegisterEvent("PLAYER_REGEN_DISABLED")
+        watch:RegisterEvent("PLAYER_REGEN_ENABLED")
+        watch:SetScript("OnEvent", function(_, event) swapReloadButton(event == "PLAYER_REGEN_ENABLED") end)
+        SettingsDialog.setButtonText(plainBtn, ns:L("RELOAD_SHORT"))
+        swapReloadButton(true)
     end
 
     -- 1-Click Typography Presets grid (3 per row)
