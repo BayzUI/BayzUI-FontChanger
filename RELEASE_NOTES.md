@@ -1,7 +1,7 @@
-# v1.0.4
+# v1.0.5
 
 ### 한국어
-- 수정: 전투 중에 설정창을 열고 닫거나 옮길 때 막히던 문제. UI 재시작 버튼은 전투가 끝나면 다시 쓸 수 있습니다.
+- 개선: 함께 쓰는 공용 파일을 다른 BayzUI 애드온과 같은 판으로 맞췄습니다. 글꼴 기능은 그대로입니다.
 
 ### English
-- Fixed: the settings window could not be opened, closed or moved in combat. The reload button works again once combat ends.
+- Improved: the shared file is now the same edition as in the other BayzUI addons. The font features are unchanged.
