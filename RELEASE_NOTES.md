@@ -1,7 +1,7 @@
-# v1.0.5
+# v1.0.6
 
 ### 한국어
-- 개선: 함께 쓰는 공용 파일을 다른 BayzUI 애드온과 같은 판으로 맞췄습니다. 글꼴 기능은 그대로입니다.
+- 수정: 게임이 숨긴 이름을 공용 기능이 확인할 때 오류가 날 수 있던 곳을 고쳤습니다.
 
 ### English
-- Improved: the shared file is now the same edition as in the other BayzUI addons. The font features are unchanged.
+- Fixed: the shared features could raise an error when checking a name the game keeps hidden.

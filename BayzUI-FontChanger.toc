@@ -23,7 +23,7 @@
 ## X-Credits: Bundled fonts under SIL OFL 1.1 (Fonts/LICENSE-BayzUIFonts.txt)
 ## X-Website: https://github.com/BayzUI/BayzUI-FontChanger
 ## Author: BayzUI
-## Version: 1.0.5
+## Version: 1.0.6
 ## Category: BayzUI
 ## X-Donate: https://buymeacoffee.com/qqhrqqhr2
 ## IconTexture: Interface\AddOns\BayzUI-FontChanger\Media\Icon
